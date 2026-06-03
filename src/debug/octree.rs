@@ -86,7 +86,7 @@ fn render_octree_debug(
                 color.alpha = 1.0;
 
                 gizmos.aabb_3d(
-                    Aabb3d::new(pos + scale / 2.0, scale / 2.0),
+                    Aabb3d::from_min_max(pos, pos + scale),
                     Transform::IDENTITY,
                     color,
                 )

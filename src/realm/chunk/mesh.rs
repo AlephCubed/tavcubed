@@ -7,8 +7,9 @@ use crate::realm::block::data::BlockFace;
 use crate::realm::block::data::registry::{BlockRegistry, BlockRegistryInner};
 use crate::realm::chunk::mesh::material::ChunkMaterialHandle;
 use crate::realm::chunk::mesh::packed_data::{VoxelData, pack};
-use crate::realm::chunk::{Chunk, ChunkPlugin, ChunkPos, OCTREE_DEPTH, VoxelGroupRef};
+use crate::realm::chunk::{Chunk, ChunkPlugin, ChunkPos, DIAMETER, OCTREE_DEPTH, VoxelGroupRef};
 use bevy::asset::RenderAssetUsages;
+use bevy::camera::primitives::Aabb;
 use bevy::ecs::bundle::InsertMode;
 use bevy::ecs::system::entity_command::insert;
 use bevy::math::U8Vec2;
@@ -22,6 +23,7 @@ pub const INDICES_PER_FACE: usize = 6;
 pub const VERTICES_PER_FACE: usize = 4;
 
 #[derive(Component, Default, Debug)]
+#[require(ChunkLOD, ChunkPos, Aabb::from_min_max(Vec3::ZERO, Vec3::splat(DIAMETER as f32)))]
 pub struct ChunkMesh(pub Handle<Mesh>);
 
 impl ChunkMesh {
@@ -175,7 +177,8 @@ pub fn mesh_chunk(chunk: Chunk, lod: ChunkLOD, registry: &BlockRegistryInner) ->
 }
 
 /// Applies finished meshes to changed chunks.
-#[auto_system(plugin = ChunkPlugin, schedule = Update, config(run_if = resource_exists::<ChunkMaterialHandle>))]
+#[auto_system(plugin = ChunkPlugin, schedule = Update, config(run_if = resource_exists::<ChunkMaterialHandle>)
+)]
 fn mesh_finished(
     mut commands: Commands,
     channel: Res<ChunkMeshChannel>,
