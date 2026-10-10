@@ -1,12 +1,14 @@
 //! Mesh generation for chunks.
 
+mod buffer;
 mod material;
 mod packed_data;
 
 use crate::realm::block::data::BlockFace;
 use crate::realm::block::data::registry::{BlockRegistry, BlockRegistryInner};
+use crate::realm::chunk::mesh::buffer::{QuadAllocation, QuadArena};
 use crate::realm::chunk::mesh::material::ChunkMaterialHandle;
-use crate::realm::chunk::mesh::packed_data::{VoxelData, pack};
+use crate::realm::chunk::mesh::packed_data::{PackedVoxelData, VoxelData, pack};
 use crate::realm::chunk::{Chunk, ChunkPlugin, ChunkPos, DIAMETER, OCTREE_DEPTH, VoxelGroupRef};
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::Aabb;
@@ -28,7 +30,7 @@ pub struct ChunkMesh(pub Handle<Mesh>);
 
 impl ChunkMesh {
     pub const ATTRIBUTE_PACKED_DATA: MeshVertexAttribute =
-        MeshVertexAttribute::new("packed_data", 806567756968, VertexFormat::Uint32x2);
+        MeshVertexAttribute::new("packed_data", 806567756968, VertexFormat::Uint32);
 }
 
 /// Stores the current level-of-detail that a [`Chunk`] should be meshed at.
@@ -89,6 +91,7 @@ impl Default for ChunkMeshChannel {
 struct ChunkMeshFinished {
     chunk: Entity,
     mesh: Mesh,
+    quad_data: Vec<PackedVoxelData>,
 }
 
 /// Spins up meshing tasks for changed chunks.
@@ -110,9 +113,12 @@ fn mesh_changed_chunks(
         let registry = registry.clone();
 
         pool.spawn(async move {
+            let (mesh, quad_data) = mesh_chunk(chunk, lod, &registry);
+
             _ = sender.send(ChunkMeshFinished {
                 chunk: entity,
-                mesh: mesh_chunk(chunk, lod, &registry),
+                mesh,
+                quad_data,
             });
         })
         .detach();
@@ -120,11 +126,15 @@ fn mesh_changed_chunks(
 }
 
 /// Creates a mesh from a chunk.
-pub fn mesh_chunk(chunk: Chunk, lod: ChunkLOD, registry: &BlockRegistryInner) -> Mesh {
+pub fn mesh_chunk(
+    chunk: Chunk,
+    lod: ChunkLOD,
+    registry: &BlockRegistryInner,
+) -> (Mesh, Vec<PackedVoxelData>) {
     let face_estimate = chunk.len() * 3; // Estimate half faces.
 
-    let mut indices = Vec::with_capacity(face_estimate * INDICES_PER_FACE);
-    let mut packed: Vec<[u32; 2]> = Vec::with_capacity(face_estimate * VERTICES_PER_FACE);
+    let mut indices = Vec::with_capacity(face_estimate);
+    let mut packed: Vec<PackedVoxelData> = Vec::with_capacity(face_estimate);
 
     for group in chunk.iter_depth(lod.0 as usize) {
         if group.voxel().is_none() {
@@ -138,67 +148,91 @@ pub fn mesh_chunk(chunk: Chunk, lod: ChunkLOD, registry: &BlockRegistryInner) ->
         };
 
         if !group.right_is_some() {
-            indices.extend(get_indices(packed.len() as u32));
-            packed.extend([pack(data, BlockFace::Right); 4]);
+            indices.extend(get_indices(packed.len() as u32 * 4));
+            packed.push(pack(data, BlockFace::Right));
         }
 
         if !group.left_is_some() {
-            indices.extend(get_indices(packed.len() as u32));
-            packed.extend([pack(data, BlockFace::Left); 4]);
+            indices.extend(get_indices(packed.len() as u32 * 4));
+            packed.push(pack(data, BlockFace::Left));
         }
 
         if !group.up_is_some() {
-            indices.extend(get_indices(packed.len() as u32));
-            packed.extend([pack(data, BlockFace::Top); 4]);
+            indices.extend(get_indices(packed.len() as u32 * 4));
+            packed.push(pack(data, BlockFace::Top));
         }
 
         if !group.down_is_some() {
-            indices.extend(get_indices(packed.len() as u32));
-            packed.extend([pack(data, BlockFace::Bottom); 4]);
+            indices.extend(get_indices(packed.len() as u32 * 4));
+            packed.push(pack(data, BlockFace::Bottom));
         }
 
         if !group.backward_is_some() {
-            indices.extend(get_indices(packed.len() as u32));
-            packed.extend([pack(data, BlockFace::Back); 4]);
+            indices.extend(get_indices(packed.len() as u32 * 4));
+            packed.push(pack(data, BlockFace::Back));
         }
 
         if !group.forward_is_some() {
-            indices.extend(get_indices(packed.len() as u32));
-            packed.extend([pack(data, BlockFace::Front); 4]);
+            indices.extend(get_indices(packed.len() as u32 * 4));
+            packed.push(pack(data, BlockFace::Front));
         }
     }
 
-    Mesh::new(
+    let mesh = Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::RENDER_WORLD,
     )
     .with_inserted_indices(Indices::U32(indices))
-    .with_inserted_attribute(ChunkMesh::ATTRIBUTE_PACKED_DATA, packed)
+    .with_inserted_attribute(
+        ChunkMesh::ATTRIBUTE_PACKED_DATA,
+        vec![0u32; packed.len() * 4],
+    );
+
+    (mesh, packed)
 }
 
 /// Applies finished meshes to changed chunks.
-#[auto_system(plugin = ChunkPlugin, schedule = Update, config(run_if = resource_exists::<ChunkMaterialHandle>)
-)]
+#[auto_system(plugin = ChunkPlugin, schedule = Update, config(run_if = resource_exists::<QuadArena>))]
 fn mesh_finished(
     mut commands: Commands,
     channel: Res<ChunkMeshChannel>,
     material: Res<ChunkMaterialHandle>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut chunk_meshes: Query<(&mut ChunkMesh, &ChunkPos)>,
+    mut arena: ResMut<QuadArena>,
+    mut chunk_meshes: Query<&ChunkPos>,
 ) {
     for msg in channel.receiver.try_iter() {
-        let Ok((mut mesh, pos)) = chunk_meshes.get_mut(msg.chunk) else {
+        if msg.quad_data.is_empty() {
+            trace!("Skipping empty chunk with ID {}", msg.chunk);
+            commands
+                .entity(msg.chunk)
+                .remove::<(Mesh3d, QuadAllocation)>();
+            continue;
+        }
+
+        let Ok(pos) = chunk_meshes.get_mut(msg.chunk) else {
             warn!("Mesh finished for deleted chunk with ID {}", msg.chunk);
             continue;
+        };
+
+        let allocation = match arena.upload(msg.quad_data) {
+            Ok(alloc) => alloc,
+            Err(e) => {
+                error!("Unable to upload quad data: {e}");
+                continue;
+            }
         };
 
         trace!("Finished meshing chunk at {} with ID {}", pos.0, msg.chunk);
 
         let handle = meshes.add(msg.mesh);
-        mesh.0 = handle.clone();
         commands.entity(msg.chunk).queue_handled(
             insert(
-                (Mesh3d(handle), MeshMaterial3d(material.0.clone())),
+                (
+                    Mesh3d(handle),
+                    MeshMaterial3d(material.0.clone()),
+                    allocation.bundle(),
+                ),
                 InsertMode::Replace,
             ),
             |_error, _ctx| {

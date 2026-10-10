@@ -4,18 +4,20 @@ import bevy_pbr::render::mesh_bindings::mesh;
 import bevy_render::bindless::{bindless_samplers_filtering, bindless_textures_2d_array};
 
 struct MaterialBindings {
-    texture: u32,
-    texture_sampler: u32,
+    texture: u32, // 0
+    texture_sampler: u32, // 1
+    // When using bindless data is passed as an array even if every mesh has the same value.
+    quad_buffer_index: u32, // 2
 }
 
-@if(BINDLESS) {
-    @group(constants::MATERIAL_BIND_GROUP) @binding(0)
-    var<storage> materials: array<MaterialBindings>;
-} @else {
-    @group(constants::MATERIAL_BIND_GROUP) @binding(0)
-    var texture: texture_2d_array<f32>;
-    @group(constants::MATERIAL_BIND_GROUP) @binding(1)
-    var texture_sampler: sampler;
+// Wrapper types are required as Naga/WGPU doesn't support `binding_array<array<_>>` directly.
+struct QuadBuffer {
+    quads: array<QuadData>,
+}
+
+struct QuadData {
+    low: u32,
+    high: u32,
 }
 
 const PACKED_AXIS_SIZE: u32 = 5;
@@ -26,6 +28,43 @@ const PACKED_FACING_MASK: u32 = (1 << PACKED_FACING_SIZE) - 1; // 0b111
 
 const PACKED_TEXTURE_SIZE: u32 = 16;
 const PACKED_TEXTURE_MASK: u32 = (1 << PACKED_TEXTURE_SIZE) - 1; // 0xFFFF
+
+fn extract_voxel_offset(quad_data: QuadData) -> vec3<f32> {
+    return vec3<f32>(
+            f32(quad_data.low & PACKED_AXIS_MASK),
+            f32((quad_data.low >> PACKED_AXIS_SIZE) & PACKED_AXIS_MASK),
+            f32((quad_data.low >> (PACKED_AXIS_SIZE * 2)) & PACKED_AXIS_MASK),
+        );
+}
+
+fn extract_scale(quad_data: QuadData) -> vec2<f32> {
+    return vec2<f32>(
+            f32((quad_data.low >> (PACKED_AXIS_SIZE * 3)) & PACKED_AXIS_MASK) + 1,
+            f32((quad_data.low >> (PACKED_AXIS_SIZE * 4)) & PACKED_AXIS_MASK) + 1,
+        );
+}
+
+fn extract_facing_direction(quad_data: QuadData) -> u32 {
+    return (quad_data.low >> (PACKED_AXIS_SIZE * 5)) & PACKED_FACING_MASK;
+}
+
+fn extract_texture_id(quad_data: QuadData) -> u32 {
+    return quad_data.high & PACKED_TEXTURE_MASK;
+}
+
+@if(BINDLESS) {
+    @group(constants::MATERIAL_BIND_GROUP) @binding(0)
+    var<storage> materials: binding_array<MaterialBindings>;
+    @group(constants::MATERIAL_BIND_GROUP) @binding(10)
+    var<storage> quad_buffers: binding_array<QuadBuffer>;
+} @else {
+    @group(constants::MATERIAL_BIND_GROUP) @binding(0)
+    var texture: texture_2d_array<f32>;
+    @group(constants::MATERIAL_BIND_GROUP) @binding(1)
+    var texture_sampler: sampler;
+    @group(constants::MATERIAL_BIND_GROUP) @binding(2)
+    var<storage, read> quad_buffer: QuadBuffer;
+}
 
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
@@ -40,31 +79,37 @@ struct VertexOutput {
 
 @vertex
 fn vertex(
-    @location(0) packed_data: vec2<u32>,
+    @location(0) _attribute: u32,
     @builtin(instance_index) instance_index: u32,
     @builtin(vertex_index) global_vertex_index: u32,
 ) -> VertexOutput {
-    let low = packed_data.x;
-    let high = packed_data.y;
-    // Unpacked voxel pos:
-    var voxel_offset = vec3<f32>(
-            f32(low & PACKED_AXIS_MASK),
-            f32((low >> PACKED_AXIS_SIZE) & PACKED_AXIS_MASK),
-            f32((low >> (PACKED_AXIS_SIZE * 2)) & PACKED_AXIS_MASK),
-        );
-    var scale = vec2<f32>(
-            f32((low >> (PACKED_AXIS_SIZE * 3)) & PACKED_AXIS_MASK) + 1,
-            f32((low >> (PACKED_AXIS_SIZE * 4)) & PACKED_AXIS_MASK) + 1,
-        );
+    let chunk_offset: u32 = mesh[instance_index].tag;
+    let vertex_index: u32 = global_vertex_index - mesh[instance_index].first_vertex_index;
+    let quad_index: u32 = chunk_offset + (vertex_index / 4);
 
-    // Unpacked quad facing dir:
-    var facing = (low >> (PACKED_AXIS_SIZE * 5)) & PACKED_FACING_MASK;
-    // Unpacked texture ID:
-    var texture = high & PACKED_TEXTURE_MASK;
+    @if(BINDLESS) {
+        let slot = mesh[instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
+        // Due to limitations with Naga's Metal implementation, we cannot copy the `MaterialBindings` struct here,
+        // and must use field access.
+        let quad_buffer_index = materials[slot].quad_buffer_index;
 
-    var vertex_index = global_vertex_index % 4;
-    let right = f32(vertex_index == 1u || vertex_index == 2u);
-    let up = f32(vertex_index >= 2u);
+        // We cannot copy a binding array element and must use field access 
+        // (i.e. we cannot extract a `quad_buffer` variable; both dimensions must be indexed at once).
+        let quad_data = quad_buffers[quad_buffer_index].quads[quad_index];
+    } @else {
+        let quad_data = quad_buffer.quads[quad_index];
+    }
+
+    let quad = QuadData(quad_data.low, quad_data.high);
+
+    var voxel_offset = extract_voxel_offset(quad);
+    var scale = extract_scale(quad);
+    var facing = extract_facing_direction(quad);
+    var texture = extract_texture_id(quad);
+
+    var vertex_corner = vertex_index % 4;
+    let right = f32(vertex_corner == 1u || vertex_corner == 2u);
+    let up = f32(vertex_corner >= 2u);
 
     let vertex_pos = get_face(facing, voxel_offset, scale, up, right);
 

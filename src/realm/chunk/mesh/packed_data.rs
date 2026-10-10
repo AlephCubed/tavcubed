@@ -23,3 +23,5 @@ pub struct VoxelData {
     pub size: U8Vec2,
     pub texture: VoxelTexture,
 }
+
+pub type PackedVoxelData = [u32; 2];
