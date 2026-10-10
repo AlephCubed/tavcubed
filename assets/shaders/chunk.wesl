@@ -4,18 +4,49 @@ import bevy_pbr::render::mesh_bindings::mesh;
 import bevy_render::bindless::{bindless_samplers_filtering, bindless_textures_2d_array};
 
 struct MaterialBindings {
-    texture: u32,
-    texture_sampler: u32,
+    texture: u32, // 0
+    texture_sampler: u32, // 1
+    // When using bindless data is passed as an array even if every mesh has the same value.
+    chunk_buffer_index: u32, // 2
+    quad_buffer_index: u32, // 3
+}
+
+// Wrapper types are required as Naga/WGPU doesn't support `binding_array<array<_>>` directly.
+struct ChunkBuffer {
+    chunks: array<ChunkMetadata>,
+}
+
+struct ChunkMetadata {
+    first_quad: u32,
+    quad_count: u32,
+}
+
+// Wrapper types are required as Naga/WGPU doesn't support `binding_array<array<_>>` directly.
+struct QuadBuffer {
+    quads: array<QuadData>,
+}
+
+struct QuadData {
+    low: u32,
+    high: u32,
 }
 
 @if(BINDLESS) {
     @group(constants::MATERIAL_BIND_GROUP) @binding(0)
-    var<storage> materials: array<MaterialBindings>;
+    var<storage> materials: binding_array<MaterialBindings>;
+    @group(constants::MATERIAL_BIND_GROUP) @binding(10)
+    var<storage> chunk_buffers: binding_array<ChunkBuffer>;
+    @group(constants::MATERIAL_BIND_GROUP) @binding(11)
+    var<storage> quad_buffers: binding_array<QuadBuffer>;
 } @else {
     @group(constants::MATERIAL_BIND_GROUP) @binding(0)
     var texture: texture_2d_array<f32>;
     @group(constants::MATERIAL_BIND_GROUP) @binding(1)
     var texture_sampler: sampler;
+    @group(constants::MATERIAL_BIND_GROUP) @binding(2)
+    var<storage, read> chunk_buffer: ChunkBuffer;
+    @group(constants::MATERIAL_BIND_GROUP) @binding(3)
+    var<storage, read> quad_buffer: QuadBuffer;
 }
 
 const PACKED_AXIS_SIZE: u32 = 5;
@@ -44,6 +75,25 @@ fn vertex(
     @builtin(instance_index) instance_index: u32,
     @builtin(vertex_index) global_vertex_index: u32,
 ) -> VertexOutput {
+    let chunk_index = 0; // Todo
+    let quad_index = global_vertex_index / 4;
+
+    @if(BINDLESS) {
+        let slot = mesh[instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
+        // Due to limitations with Naga's Metal implementation, we cannot copy the `MaterialBindings` struct here,
+        // and must use field access.
+        let chunk_buffer_index = materials[slot].chunk_buffer_index;
+        let quad_buffer_index = materials[slot].quad_buffer_index;
+
+        // We cannot copy a binding array element and must use field access 
+        // (i.e. we cannot extract a `chunk_buffer` variable; both dimensions must be indexed at once).
+        let chunk_metadata = chunk_buffers[chunk_buffer_index].chunks[chunk_index];
+        let quad_data = quad_buffers[quad_buffer_index].quads[quad_index];
+    } @else {
+        let chunk_metadata = chunk_buffer.chunks[chunk_index];
+        let quad_data = quad_buffer.quads[quad_index];
+    }
+
     let low = packed_data.x;
     let high = packed_data.y;
     // Unpacked voxel pos:

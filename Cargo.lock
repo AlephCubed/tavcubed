@@ -5935,6 +5935,7 @@ dependencies = [
  "image",
  "itertools 0.15.0",
  "noiz",
+ "offset-allocator",
  "serde",
  "toml",
 ]
