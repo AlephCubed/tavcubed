@@ -31,7 +31,7 @@ pub struct ChunkMaterial {
 }
 
 impl ChunkMaterial {
-    const SHADER_ASSET_PATH: &str = "shaders/chunk.wgsl";
+    const SHADER_ASSET_PATH: &str = "shaders/chunk.wesl";
 }
 
 impl Material for ChunkMaterial {

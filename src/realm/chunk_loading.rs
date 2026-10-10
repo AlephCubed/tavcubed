@@ -178,7 +178,7 @@ fn generate_nearby_chunks(
 
 #[auto_observer(plugin = ChunkPlugin)]
 fn on_add_chunk(
-    event: On<Add, (ChunkPos, Chunk)>,
+    event: On<Add<(ChunkPos, Chunk)>>,
     mut commands: Commands,
     mut loaded_chunks: ResMut<LoadedChunks>,
     chunks: Query<(&ChunkPos, Has<Chunk>, Option<&ChunkLOD>)>,

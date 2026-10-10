@@ -2,8 +2,8 @@ use super::DebugPlugin;
 use crate::player::PlayerChunk;
 use crate::realm::chunk::{Chunk, ChunkPos, DIAMETER, OCTREE_DEPTH, OctreeNodeFlag, VoxelGroupRef};
 use bevy::color::palettes::css::*;
-use bevy::math::bounding::Aabb3d;
 use bevy::prelude::*;
+use bevy::shape::Aabb3d;
 use bevy_auto_plugin::prelude::{auto_resource, auto_system};
 use std::fmt::{Debug, Formatter};
 
