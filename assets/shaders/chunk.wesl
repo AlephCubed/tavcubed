@@ -85,7 +85,7 @@ fn vertex(
 ) -> VertexOutput {
     let chunk_offset: u32 = mesh[instance_index].tag;
     let vertex_index: u32 = global_vertex_index - mesh[instance_index].first_vertex_index;
-    let quad_index: u32 = chunk_offset + (vertex_index / 4);
+    let quad_index: u32 = chunk_offset + (vertex_index / 6);
 
     @if(BINDLESS) {
         let slot = mesh[instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
@@ -107,7 +107,18 @@ fn vertex(
     var facing = extract_facing_direction(quad);
     var texture = extract_texture_id(quad);
 
-    var vertex_corner = vertex_index % 4;
+    var vertex_corner: u32 = 0;
+
+    switch vertex_index % 6 {
+        case 0 { vertex_corner = 0; }
+        case 1 { vertex_corner = 3; }
+        case 2 { vertex_corner = 1; }
+        case 3 { vertex_corner = 1; }
+        case 4 { vertex_corner = 3; }
+        case 5 { vertex_corner = 2; }
+        default {}
+    }
+
     let right = f32(vertex_corner == 1u || vertex_corner == 2u);
     let up = f32(vertex_corner >= 2u);
 

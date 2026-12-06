@@ -15,7 +15,7 @@ use bevy::camera::primitives::Aabb;
 use bevy::ecs::bundle::InsertMode;
 use bevy::ecs::system::entity_command::insert;
 use bevy::math::U8Vec2;
-use bevy::mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexFormat};
+use bevy::mesh::{MeshVertexAttribute, PrimitiveTopology, VertexFormat};
 use bevy::prelude::*;
 use bevy::tasks::AsyncComputeTaskPool;
 use bevy_auto_plugin::prelude::{auto_resource, auto_system};
@@ -133,7 +133,6 @@ pub fn mesh_chunk(
 ) -> (Mesh, Vec<PackedVoxelData>) {
     let face_estimate = chunk.len() * 3; // Estimate half faces.
 
-    let mut indices = Vec::with_capacity(face_estimate);
     let mut packed: Vec<PackedVoxelData> = Vec::with_capacity(face_estimate);
 
     for group in chunk.iter_depth(lod.0 as usize) {
@@ -148,32 +147,26 @@ pub fn mesh_chunk(
         };
 
         if !group.right_is_some() {
-            indices.extend(get_indices(packed.len() as u32 * 4));
             packed.push(pack(data, BlockFace::Right));
         }
 
         if !group.left_is_some() {
-            indices.extend(get_indices(packed.len() as u32 * 4));
             packed.push(pack(data, BlockFace::Left));
         }
 
         if !group.up_is_some() {
-            indices.extend(get_indices(packed.len() as u32 * 4));
             packed.push(pack(data, BlockFace::Top));
         }
 
         if !group.down_is_some() {
-            indices.extend(get_indices(packed.len() as u32 * 4));
             packed.push(pack(data, BlockFace::Bottom));
         }
 
         if !group.backward_is_some() {
-            indices.extend(get_indices(packed.len() as u32 * 4));
             packed.push(pack(data, BlockFace::Back));
         }
 
         if !group.forward_is_some() {
-            indices.extend(get_indices(packed.len() as u32 * 4));
             packed.push(pack(data, BlockFace::Front));
         }
     }
@@ -182,10 +175,9 @@ pub fn mesh_chunk(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::RENDER_WORLD,
     )
-    .with_inserted_indices(Indices::U32(indices))
     .with_inserted_attribute(
         ChunkMesh::ATTRIBUTE_PACKED_DATA,
-        vec![0u32; packed.len() * 4],
+        vec![0u32; packed.len() * 6],
     );
 
     (mesh, packed)
@@ -240,17 +232,4 @@ fn mesh_finished(
             },
         );
     }
-}
-
-#[inline]
-#[allow(clippy::identity_op)]
-pub const fn get_indices(index: u32) -> [u32; INDICES_PER_FACE] {
-    [
-        index + 0,
-        index + 3,
-        index + 1,
-        index + 1,
-        index + 3,
-        index + 2,
-    ]
 }
