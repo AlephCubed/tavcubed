@@ -12,6 +12,8 @@ use clap::Parser;
 struct Args {
     #[clap(long, env, default_value = "true")]
     vsync: bool,
+    #[clap(long, env, default_value = "true")]
+    bindless: bool,
 }
 
 pub fn app() -> App {
@@ -31,6 +33,19 @@ pub fn app() -> App {
                     },
                     ..default()
                 }),
+                ..default()
+            })
+            .set(bevy::render::RenderPlugin {
+                render_creation: bevy::render::settings::RenderCreation::Automatic(Box::new(
+                    bevy::render::settings::WgpuSettings {
+                        disabled_features: if args.bindless {
+                            None
+                        } else {
+                            Some(bevy::render::settings::WgpuFeatures::TEXTURE_BINDING_ARRAY)
+                        },
+                        ..default()
+                    },
+                )),
                 ..default()
             }),
     )
