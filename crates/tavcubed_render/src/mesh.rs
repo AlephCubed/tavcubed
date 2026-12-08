@@ -1,15 +1,9 @@
 //! Mesh generation for chunks.
 
-mod buffer;
-mod material;
-mod packed_data;
-
-use crate::realm::block::data::BlockFace;
-use crate::realm::block::data::registry::{BlockRegistry, BlockRegistryInner};
-use crate::realm::chunk::mesh::buffer::{QuadAllocation, QuadArena};
-use crate::realm::chunk::mesh::material::ChunkMaterialHandle;
-use crate::realm::chunk::mesh::packed_data::{PackedVoxelData, VoxelData, pack};
-use crate::realm::chunk::{Chunk, ChunkPlugin, ChunkPos, DIAMETER, OCTREE_DEPTH, VoxelGroupRef};
+use crate::TavCubedRenderPlugin;
+use crate::buffer::{QuadAllocation, QuadArena};
+use crate::material::ChunkMaterialHandle;
+use crate::packed_data::{PackedVoxelData, VoxelData, pack};
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::Aabb;
 use bevy::ecs::bundle::InsertMode;
@@ -20,6 +14,8 @@ use bevy::prelude::*;
 use bevy::tasks::AsyncComputeTaskPool;
 use bevy_auto_plugin::prelude::{auto_resource, auto_system};
 use crossbeam_channel::{Receiver, Sender};
+use tavcubed_block::{BlockFace, BlockRegistry, BlockRegistryInner};
+use tavcubed_chunk::{Chunk, ChunkPos, DIAMETER, OCTREE_DEPTH, VoxelGroupRef};
 
 pub const INDICES_PER_FACE: usize = 6;
 pub const VERTICES_PER_FACE: usize = 4;
@@ -74,7 +70,7 @@ impl ChunkLOD {
 
 /// A channel to send finished meshes through to be applied.
 #[derive(Resource)]
-#[auto_resource(plugin = ChunkPlugin, init)]
+#[auto_resource(plugin = TavCubedRenderPlugin, init)]
 struct ChunkMeshChannel {
     sender: Sender<ChunkMeshFinished>,
     receiver: Receiver<ChunkMeshFinished>,
@@ -95,7 +91,7 @@ struct ChunkMeshFinished {
 }
 
 /// Spins up meshing tasks for changed chunks.
-#[auto_system(plugin = ChunkPlugin, schedule = Update, config(before = mesh_finished))]
+#[auto_system(plugin = TavCubedRenderPlugin, schedule = Update, config(before = mesh_finished))]
 fn mesh_changed_chunks(
     channel: Res<ChunkMeshChannel>,
     registry: Res<BlockRegistry>,
@@ -184,7 +180,7 @@ pub fn mesh_chunk(
 }
 
 /// Applies finished meshes to changed chunks.
-#[auto_system(plugin = ChunkPlugin, schedule = Update, config(run_if = resource_exists::<QuadArena>))]
+#[auto_system(plugin = TavCubedRenderPlugin, schedule = Update, config(run_if = resource_exists::<QuadArena>))]
 fn mesh_finished(
     mut commands: Commands,
     channel: Res<ChunkMeshChannel>,

@@ -1,6 +1,6 @@
 //! Fancy pointers to individual voxels or groups of voxels stored in some data structure.
 
-use crate::realm::chunk::{OCTREE_DEPTH, OctreeNodeFlag, OctreeRef, Voxel, VoxelRef};
+use crate::{OCTREE_DEPTH, OctreeNodeFlag, OctreeRef, Voxel, VoxelRef};
 use bevy::math::U8Vec3;
 use std::fmt::{Debug, Formatter};
 

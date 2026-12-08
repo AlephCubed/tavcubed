@@ -1,7 +1,7 @@
 use bevy::math::U8Vec3;
 use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
-use tavcubed::realm::chunk::{Chunk, Voxel};
+use tavcubed_chunk::{Chunk, Voxel};
 
 fn place_index(c: &mut Criterion) {
     let chunk = Chunk::default();

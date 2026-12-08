@@ -1,6 +1,6 @@
-use crate::realm::block::BlockPlugin;
-use crate::realm::block::data::registry::{BlockRegistry, BlockRegistryInner};
-use crate::realm::block::data::{Block, BlockData, BlockTexture, VoxelTexture};
+use crate::RegistryLoadingSystems;
+use crate::registry::{BlockRegistry, BlockRegistryInner, BlockRegistryPlugin};
+use crate::{Block, BlockData, BlockTexture, VoxelTexture};
 use bevy::asset::RenderAssetUsages;
 use bevy::asset::io::file::FileAssetReader;
 use bevy::image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor};
@@ -14,8 +14,8 @@ use std::collections::HashMap;
 const ASSET_DIR: &str = "assets";
 const CORE_BLOCK_DATA_DIR: &str = "blocks";
 
-#[auto_system(plugin = BlockPlugin, schedule = Startup)]
-pub fn load_core_blocks(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
+#[auto_system(plugin = BlockRegistryPlugin, schedule = Startup, config(in_set = RegistryLoadingSystems::Block))]
+fn load_core_blocks(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     // Deserialize block configs.
     let mut block_data = Vec::new();
 

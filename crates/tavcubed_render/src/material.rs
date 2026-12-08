@@ -1,8 +1,6 @@
-use crate::realm::block::data::load::load_core_blocks;
-use crate::realm::block::data::registry::BlockRegistry;
-use crate::realm::chunk::ChunkPlugin;
-use crate::realm::chunk::mesh::ChunkMesh;
-use crate::realm::chunk::mesh::buffer::QuadArena;
+use crate::TavCubedRenderPlugin;
+use crate::buffer::QuadArena;
+use crate::mesh::ChunkMesh;
 use bevy::mesh::MeshVertexBufferLayoutRef;
 use bevy::pbr::{MaterialPipeline, MaterialPipelineKey};
 use bevy::prelude::*;
@@ -12,9 +10,10 @@ use bevy::render::render_resource::{
 use bevy::render::storage::ShaderBuffer;
 use bevy::shader::ShaderRef;
 use bevy_auto_plugin::prelude::{AutoPlugin, auto_add_plugin, auto_plugin, auto_system};
+use tavcubed_block::{BlockRegistry, RegistryLoadingSystems};
 
 #[derive(AutoPlugin)]
-#[auto_add_plugin(plugin = ChunkPlugin)]
+#[auto_add_plugin(plugin = TavCubedRenderPlugin)]
 pub struct ChunkMaterialPlugin;
 
 impl Plugin for ChunkMaterialPlugin {
@@ -65,7 +64,7 @@ impl Material for ChunkMaterial {
 #[derive(Resource)]
 pub struct ChunkMaterialHandle(pub Handle<ChunkMaterial>);
 
-#[auto_system(plugin = ChunkMaterialPlugin, schedule = Startup, config(after = load_core_blocks))]
+#[auto_system(plugin = ChunkMaterialPlugin, schedule = Startup, config(after = RegistryLoadingSystems::Block))]
 fn load_chunk_material(
     mut commands: Commands,
     registry: Res<BlockRegistry>,

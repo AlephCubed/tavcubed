@@ -40,19 +40,19 @@ fn extract(index: u32) -> UVec3 {
 }
 
 #[inline]
-pub(super) fn pos_to_z_order(pos: U8Vec3) -> usize {
+pub fn pos_to_z_order(pos: U8Vec3) -> usize {
     interleave(pos.into()) as usize
 }
 
 #[inline]
-pub(super) fn z_order_to_pos(index: usize) -> U8Vec3 {
+pub fn z_order_to_pos(index: usize) -> U8Vec3 {
     extract(index as u32).try_into().unwrap()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::realm::chunk::voxel_grid::VOXEL_COUNT;
+    use crate::VOXEL_COUNT;
 
     #[test]
     fn first_to_pos() {

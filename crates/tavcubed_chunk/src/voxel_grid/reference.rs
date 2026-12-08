@@ -1,4 +1,4 @@
-use crate::realm::chunk::{
+use crate::{
     DIAMETER, OCTREE_DEPTH, Octree, OctreeNodeFlag, OctreeRef, STRIDE_X, STRIDE_Y, STRIDE_Z, Voxel,
     VoxelGrid, VoxelGroupRef,
 };
@@ -69,7 +69,7 @@ impl VoxelGroupRef for VoxelRef<'_> {
     }
 
     fn backward(&self) -> Option<Self> {
-        (self.index / STRIDE_Z < DIAMETER - 1)
+        (self.index / STRIDE_X < DIAMETER - 1)
             .then(|| VoxelRef::new(self.voxels, self.index + STRIDE_Z))
     }
 
@@ -100,7 +100,6 @@ impl<'a> VoxelRef<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::realm::chunk::Chunk;
 
     #[test]
     fn voxel_grid_ref_right() {

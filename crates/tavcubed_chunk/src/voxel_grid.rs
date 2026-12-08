@@ -2,10 +2,10 @@ mod reference;
 
 pub use reference::*;
 
-use crate::realm::block::VoxelId;
 use bevy::math::U8Vec3;
 use std::fmt::Formatter;
 use std::ops::Index;
+use tavcubed_block::VoxelId;
 
 pub const DIAMETER: usize = 32;
 pub const RADIUS: usize = DIAMETER / 2;

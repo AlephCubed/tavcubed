@@ -1,4 +1,3 @@
-pub mod mesh;
 mod octree;
 mod reference;
 mod voxel_grid;
@@ -7,19 +6,16 @@ pub use octree::*;
 pub use reference::*;
 pub use voxel_grid::*;
 
-use crate::realm::RealmPlugin;
-use crate::realm::chunk::mesh::ChunkLOD;
-use crate::realm::chunk::mesh::ChunkMesh;
+use bevy::camera::primitives::Aabb;
 use bevy::ecs::lifecycle::HookContext;
 use bevy::ecs::world::DeferredWorld;
 use bevy::math::U8Vec3;
 use bevy::prelude::*;
-use bevy_auto_plugin::prelude::{AutoPlugin, auto_add_plugin};
+use bevy_auto_plugin::prelude::*;
 use std::ops::Deref;
 
 #[derive(AutoPlugin)]
 #[auto_plugin(impl_plugin_trait)]
-#[auto_add_plugin(plugin = RealmPlugin)]
 pub struct ChunkPlugin;
 
 /// The realm-space position of a chunk, measured in chunks (32^3 voxels).
@@ -36,7 +32,7 @@ fn on_add_chunk_pos(mut world: DeferredWorld, ctx: HookContext) {
 
 /// A 32^3 piece of the realm's voxels.
 #[derive(Component, Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[require(ChunkMesh, ChunkPos, ChunkLOD)]
+#[require(ChunkPos, Aabb::from_min_max(Vec3::ZERO, Vec3::splat(DIAMETER as f32)))]
 pub struct Chunk {
     octree: Octree,
     voxel_grid: VoxelGrid,

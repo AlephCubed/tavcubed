@@ -1,10 +1,8 @@
 use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
-use tavcubed::realm::block::BlockId;
-use tavcubed::realm::block::data::registry::BlockRegistryInner;
-use tavcubed::realm::block::data::{Block, VoxelTexture};
-use tavcubed::realm::chunk::mesh::{ChunkLOD, mesh_chunk};
-use tavcubed::realm::chunk::{Chunk, OCTREE_DEPTH, Voxel};
+use tavcubed_block::{Block, BlockId, BlockRegistryInner, VoxelTexture};
+use tavcubed_chunk::{Chunk, OCTREE_DEPTH, Voxel};
+use tavcubed_render::mesh::{ChunkLOD, mesh_chunk};
 
 fn get_registry() -> BlockRegistryInner {
     let mut registry = BlockRegistryInner::default();

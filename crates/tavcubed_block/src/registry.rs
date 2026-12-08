@@ -1,14 +1,27 @@
-use crate::realm::block::data::Block;
-use crate::realm::block::{BlockId, BlockPlugin, VoxelId};
+mod load;
+
+use crate::{Block, BlockId, VoxelId};
 use bevy::prelude::*;
-use bevy_auto_plugin::prelude::auto_resource;
+use bevy_auto_plugin::prelude::*;
 use std::collections::HashMap;
 use std::ops::Index;
 use std::sync::Arc;
 
+// Todo. Where should this go when more registeries are added?
+/// A system set for when registries will be loaded in the [`Startup`] schedule.
+#[auto_configure_system_set(plugin = BlockRegistryPlugin, schedule = Startup)]
+#[derive(SystemSet, Copy, Clone, Eq, PartialEq, Debug, Hash)]
+pub enum RegistryLoadingSystems {
+    Block,
+}
+
+#[derive(AutoPlugin)]
+#[auto_plugin(impl_plugin_trait)]
+pub struct BlockRegistryPlugin;
+
 /// Maps [block](BlockId) and [voxel](VoxelId) IDs to [block data](Block).
 #[derive(Resource, Deref, DerefMut, Default)]
-#[auto_resource(plugin = BlockPlugin, init)]
+#[auto_resource(plugin = BlockRegistryPlugin, init)]
 pub struct BlockRegistry(pub Arc<BlockRegistryInner>);
 
 impl BlockRegistry {

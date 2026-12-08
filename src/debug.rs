@@ -1,10 +1,10 @@
-use crate::realm::chunk::OCTREE_DEPTH;
-use crate::realm::chunk::mesh::ChunkLOD;
-use crate::realm::chunk_loading::ReloadChunks;
 use bevy::pbr::wireframe::WireframeConfig;
 use bevy::prelude::*;
 use bevy_auto_plugin::prelude::*;
 use octree::OctreeDebug;
+use tavcubed_chunk::OCTREE_DEPTH;
+use tavcubed_realm::chunk_loading::ReloadChunks;
+use tavcubed_render::mesh::ChunkLOD;
 
 pub mod octree;
 

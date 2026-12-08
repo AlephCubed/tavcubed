@@ -5927,17 +5927,60 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_auto_plugin",
- "bitflags 2.13.2",
- "bytemuck",
  "clap",
  "criterion",
- "crossbeam-channel",
+ "tavcubed_block",
+ "tavcubed_chunk",
+ "tavcubed_realm",
+ "tavcubed_render",
+]
+
+[[package]]
+name = "tavcubed_block"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_auto_plugin",
  "image",
- "itertools 0.15.0",
- "noiz",
- "offset-allocator",
  "serde",
  "toml",
+]
+
+[[package]]
+name = "tavcubed_chunk"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_auto_plugin",
+ "bitflags 2.13.2",
+ "tavcubed_block",
+]
+
+[[package]]
+name = "tavcubed_realm"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_auto_plugin",
+ "crossbeam-channel",
+ "itertools 0.15.0",
+ "noiz",
+ "tavcubed_block",
+ "tavcubed_chunk",
+ "tavcubed_render",
+]
+
+[[package]]
+name = "tavcubed_render"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_auto_plugin",
+ "bytemuck",
+ "crossbeam-channel",
+ "offset-allocator",
+ "tavcubed_block",
+ "tavcubed_chunk",
 ]
 
 [[package]]
@@ -7402,9 +7445,9 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zune-core"
-version = "0.5.3"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d56377fd46368984a170bc5aac5567e52ca5da874caa60bea39fcbca78fb658b"
+checksum = "c1a65ee146f41cb456b005bc898af3ab1495ded4ee61ac3637103f40ccacac18"
 
 [[package]]
 name = "zune-inflate"

@@ -3,9 +3,8 @@ mod z_order_curve;
 
 pub use reference::*;
 
-use crate::realm::chunk::octree::z_order_curve::{pos_to_z_order, z_order_to_pos};
-use crate::realm::chunk::voxel_grid::Voxel;
-use crate::realm::chunk::{DIAMETER, STRIDE_X, STRIDE_Y, STRIDE_Z, VoxelGrid, VoxelGroupRef};
+use crate::octree::z_order_curve::{pos_to_z_order, z_order_to_pos};
+use crate::{DIAMETER, STRIDE_X, STRIDE_Y, STRIDE_Z, Voxel, VoxelGrid, VoxelGroupRef};
 use bevy::math::U8Vec3;
 use bitflags::bitflags;
 use std::collections::HashMap;
@@ -64,6 +63,7 @@ impl Octree {
     }
 
     /// The width of nodes in each depth (`2^n`).
+    #[expect(unused)]
     const DEPTH_DIAMETER: [usize; 5] = [1, 2, 4, 8, 16];
     /// The number of nodes in each depth (`8^n`).
     const DEPTH_SIZE: [usize; 5] = [1, 8, 64, 512, 4096];
@@ -153,7 +153,7 @@ impl Octree {
     /// # Performance
     /// This is a somewhat costly operation, so for batch changes try to update only once
     /// (for example, [`Octree::new`]).
-    pub(super) fn update(&mut self, voxel: usize, grid: &VoxelGrid) {
+    pub fn update(&mut self, voxel: usize, grid: &VoxelGrid) {
         let mut current = Self::pos_to_node_index(VoxelGrid::index_to_pos(voxel), 4);
 
         while self.update_node(current, grid) && current != 0 {
@@ -304,9 +304,10 @@ bitflags! {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::realm::chunk::{Chunk, VOXEL_COUNT};
-    const LEAF_START: usize = Octree::DEPTH_START[OCTREE_DEPTH];
+    use crate::{Chunk, VOXEL_COUNT};
     use bevy::math::u8vec3;
+
+    const LEAF_START: usize = Octree::DEPTH_START[OCTREE_DEPTH];
 
     #[test]
     fn get_depth_0() {

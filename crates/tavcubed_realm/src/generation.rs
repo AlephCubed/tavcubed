@@ -1,6 +1,4 @@
-use crate::realm::block::data::registry::BlockRegistry;
-use crate::realm::chunk::mesh::ChunkLOD;
-use crate::realm::chunk::{Chunk, ChunkPlugin, ChunkPos, Voxel, VoxelGrid};
+use crate::RealmPlugin;
 use bevy::math::u8vec3;
 use bevy::prelude::*;
 use bevy::tasks::AsyncComputeTaskPool;
@@ -8,10 +6,13 @@ use bevy_auto_plugin::prelude::{auto_message, auto_resource, auto_system};
 use crossbeam_channel::{Receiver, Sender};
 use noiz::prelude::common_noise::Simplex;
 use noiz::prelude::*;
+use tavcubed_block::BlockRegistry;
+use tavcubed_chunk::{Chunk, ChunkPos, Voxel, VoxelGrid};
+use tavcubed_render::mesh::ChunkLOD;
 
 /// Generate a chunk at the given position.
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
-#[auto_message(plugin = ChunkPlugin)]
+#[auto_message(plugin = RealmPlugin)]
 pub struct GenerateChunk {
     pub position: IVec3,
     pub lod: u8,
@@ -23,7 +24,7 @@ const AMPLITUDE: f32 = 8.0;
 
 /// A channel to send generated chunks through to be spawned.
 #[derive(Resource)]
-#[auto_resource(plugin = ChunkPlugin, init)]
+#[auto_resource(plugin = RealmPlugin, init)]
 struct ChunkGenerationChannel {
     sender: Sender<ChunkGenerationFinished>,
     receiver: Receiver<ChunkGenerationFinished>,
@@ -43,8 +44,8 @@ struct ChunkGenerationFinished {
     lod: u8,
 }
 
-/// Basic perlin noise heightmap.
-#[auto_system(plugin = ChunkPlugin, schedule = Update, config(before = generation_finished))]
+/// Basic Perlin noise heightmap.
+#[auto_system(plugin = RealmPlugin, schedule = Update, config(before = generation_finished))]
 fn generate_perlin_chunk(
     mut messages: MessageReader<GenerateChunk>,
     channel: Res<ChunkGenerationChannel>,
@@ -106,7 +107,7 @@ fn generate_perlin_chunk(
     }
 }
 
-#[auto_system(plugin = ChunkPlugin, schedule = Update)]
+#[auto_system(plugin = RealmPlugin, schedule = Update)]
 fn generation_finished(mut commands: Commands, channel: Res<ChunkGenerationChannel>) {
     for message in channel.receiver.try_iter() {
         match message.chunk {

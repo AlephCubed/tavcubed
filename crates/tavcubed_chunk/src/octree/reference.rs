@@ -1,6 +1,6 @@
-use crate::realm::chunk::reference::{VoxelGroupIter, VoxelGroupRef};
-use crate::realm::chunk::{
-    OCTREE_DEPTH, Octree, OctreeNode, OctreeNodeFlag, Voxel, VoxelGrid, VoxelRef,
+use crate::{
+    OCTREE_DEPTH, Octree, OctreeNode, OctreeNodeFlag, Voxel, VoxelGrid, VoxelGroupIter,
+    VoxelGroupRef, VoxelRef,
 };
 use bevy::math::{I8Vec3, U8Vec3};
 use std::fmt::{Debug, Formatter};
@@ -10,7 +10,7 @@ use std::ops::Deref;
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OctreeRef<'a> {
     octree: &'a Octree,
-    pub(super) index: usize,
+    pub index: usize,
 }
 
 impl Debug for OctreeRef<'_> {
@@ -74,7 +74,7 @@ impl VoxelGroupRef for OctreeRef<'_> {
 }
 
 impl<'a> OctreeRef<'a> {
-    pub(super) fn new(octree: &'a Octree, index: usize) -> Self {
+    pub fn new(octree: &'a Octree, index: usize) -> Self {
         OctreeRef { octree, index }
     }
 
@@ -160,7 +160,7 @@ impl<'a> OctreeRef<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::realm::chunk::{Chunk, OCTREE_DEPTH};
+    use crate::Chunk;
 
     #[test]
     fn octree_ref_right() {

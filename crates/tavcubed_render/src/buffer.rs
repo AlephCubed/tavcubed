@@ -1,5 +1,5 @@
-use crate::realm::chunk::mesh::material::ChunkMaterialPlugin;
-use crate::realm::chunk::mesh::packed_data::PackedVoxelData;
+use crate::TavCubedRenderPlugin;
+use crate::packed_data::PackedVoxelData;
 use bevy::asset::RenderAssetUsages;
 use bevy::ecs::lifecycle::HookContext;
 use bevy::ecs::world::DeferredWorld;
@@ -16,7 +16,7 @@ use std::fmt::Formatter;
 use std::sync::Mutex;
 
 #[derive(AutoPlugin)]
-#[auto_add_plugin(plugin = ChunkMaterialPlugin)]
+#[auto_add_plugin(plugin = TavCubedRenderPlugin)]
 pub struct ChunkMaterialBufferPlugin;
 
 impl Plugin for ChunkMaterialBufferPlugin {
@@ -168,7 +168,7 @@ fn extract_changed_chunks(
     }
 }
 
-#[auto_system(plugin = ChunkMaterialPlugin, schedule = Last, config(run_if = resource_exists::<QuadArena>))]
+#[auto_system(plugin = TavCubedRenderPlugin, schedule = Last, config(run_if = resource_exists::<QuadArena>))]
 fn retire_old_chunks(mut arena: ResMut<QuadArena>) {
     arena.update_retire_queue();
 }

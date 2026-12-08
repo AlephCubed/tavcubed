@@ -3,7 +3,20 @@ name = "tavcubed"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[workspace]
+resolver = "2"
+members = [
+  "crates/tavcubed_block",
+  "crates/tavcubed_chunk",
+  "crates/tavcubed_realm",
+  "crates/tavcubed_render",
+]
+
+[workspace.dependencies]
+tavcubed_block = { path = "crates/tavcubed_block" }
+tavcubed_chunk = { path = "crates/tavcubed_chunk" }
+tavcubed_realm = { path = "crates/tavcubed_realm" }
+tavcubed_render = { path = "crates/tavcubed_render" }
 bevy = { version = "0.20", default-features = false, features = [
   "3d",
   "ui",
@@ -11,29 +24,32 @@ bevy = { version = "0.20", default-features = false, features = [
   "debug",
 ] }
 bevy_auto_plugin = "0.12"
-bitflags = "2.13"
-bytemuck = "1.25"
-clap = { version = "4.6", features = ["derive", "env"] }
-crossbeam-channel = "0.5"
-image = "0.25"
-offset-allocator = "0.2"
-itertools = "0.15"
-noiz = "0.6"
 
-serde = "1.0"
-toml = "1.1"
+
+[dependencies]
+tavcubed_block = { workspace = true }
+tavcubed_chunk = { workspace = true }
+tavcubed_realm = { workspace = true }
+tavcubed_render = { workspace = true }
+bevy = { workspace = true }
+bevy_auto_plugin = { workspace = true }
+
+clap = { version = "4.6", features = ["derive", "env"] }
 
 [dev-dependencies]
 criterion = "0.8"
 
 # Idiomatic Bevy code often triggers these lints, and the CI workflow treats them as errors.
 # In some cases they may still signal poor code quality however, so consider commenting out these lines.
-[lints.clippy]
+[workspace.lints.clippy]
 # Bevy supplies arguments to systems via dependency injection, so it's natural for systems to
 # request more than 7 arguments -- which triggers this lint.
 too_many_arguments = "allow"
 # Queries that access many components may trigger this lint.
 type_complexity = "allow"
+
+[lints]
+workspace = true
 
 # Enable a small amount of optimization in the dev profile.
 [profile.dev]

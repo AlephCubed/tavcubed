@@ -1,11 +1,11 @@
 use super::DebugPlugin;
-use crate::player::PlayerChunk;
-use crate::realm::chunk::{Chunk, ChunkPos, DIAMETER, OCTREE_DEPTH, OctreeNodeFlag, VoxelGroupRef};
 use bevy::color::palettes::css::*;
 use bevy::prelude::*;
 use bevy::shape::Aabb3d;
 use bevy_auto_plugin::prelude::{auto_resource, auto_system};
 use std::fmt::{Debug, Formatter};
+use tavcubed_chunk::{Chunk, ChunkPos, DIAMETER, OCTREE_DEPTH, OctreeNodeFlag, VoxelGroupRef};
+use tavcubed_realm::player::PlayerChunk;
 
 #[derive(Resource, Default)]
 #[auto_resource(plugin = DebugPlugin, init)]

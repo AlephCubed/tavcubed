@@ -1,15 +1,16 @@
+use crate::RealmPlugin;
+use crate::generation::GenerateChunk;
 use crate::player::PlayerChunkChanged;
-use crate::realm::chunk::mesh::ChunkLOD;
-use crate::realm::chunk::{Chunk, ChunkPlugin, ChunkPos, OCTREE_DEPTH};
-use crate::realm::generation::GenerateChunk;
 use bevy::prelude::*;
 use bevy_auto_plugin::prelude::{auto_observer, auto_resource};
 use itertools::iproduct;
 use std::collections::HashMap;
+use tavcubed_chunk::{Chunk, ChunkPos, OCTREE_DEPTH};
+use tavcubed_render::mesh::ChunkLOD;
 
 /// Stores a grid of chunks around the [player's chunk](PlayerChunk).
 #[derive(Resource, Deref, DerefMut, Default, Debug, Clone, PartialEq, Eq)]
-#[auto_resource(plugin = ChunkPlugin, init)]
+#[auto_resource(plugin = RealmPlugin, init)]
 pub struct LoadedChunks {
     pub chunks: HashMap<IVec3, ChunkRef>,
 }
@@ -39,7 +40,7 @@ impl ChunkRef {
 }
 
 #[derive(Resource, Deref, DerefMut, Debug, Clone, PartialEq, Eq)]
-#[auto_resource(plugin = ChunkPlugin, init)]
+#[auto_resource(plugin = RealmPlugin, init)]
 pub struct ChunkLodConfig {
     shells: [LodShell; OCTREE_DEPTH + 2],
 }
@@ -126,7 +127,7 @@ impl LodShell {
 pub struct ReloadChunks;
 
 /// Generates all new chunks when the player moves between chunk-borders.
-#[auto_observer(plugin = ChunkPlugin)]
+#[auto_observer(plugin = RealmPlugin)]
 fn generate_nearby_chunks(
     event: On<PlayerChunkChanged>,
     mut commands: Commands,
@@ -176,7 +177,7 @@ fn generate_nearby_chunks(
     }
 }
 
-#[auto_observer(plugin = ChunkPlugin)]
+#[auto_observer(plugin = RealmPlugin)]
 fn on_add_chunk(
     event: On<Add<(ChunkPos, Chunk)>>,
     mut commands: Commands,

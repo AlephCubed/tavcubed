@@ -1,6 +1,4 @@
 mod debug;
-pub mod player;
-pub mod realm;
 
 use bevy::camera_controller::free_camera::FreeCameraPlugin;
 use bevy::pbr::wireframe::WireframePlugin;
@@ -50,7 +48,14 @@ pub fn app() -> App {
             }),
     )
     .add_plugins((FreeCameraPlugin, WireframePlugin::default()))
-    .add_plugins((player::PlayerPlugin, realm::RealmPlugin, debug::DebugPlugin));
+    .add_plugins((
+        tavcubed_block::BlockRegistryPlugin,
+        tavcubed_chunk::ChunkPlugin,
+        tavcubed_realm::RealmPlugin,
+        tavcubed_realm::player::PlayerPlugin,
+        tavcubed_render::TavCubedRenderPlugin,
+    ))
+    .add_plugins(debug::DebugPlugin);
 
     app
 }

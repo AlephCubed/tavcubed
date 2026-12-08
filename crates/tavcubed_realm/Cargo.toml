@@ -1,0 +1,18 @@
+[package]
+name = "tavcubed_realm"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tavcubed_block = { workspace = true }
+tavcubed_chunk = { workspace = true }
+tavcubed_render = { workspace = true }
+bevy = { workspace = true }
+bevy_auto_plugin = { workspace = true }
+
+crossbeam-channel = "0.5"
+itertools = "0.15"
+noiz = "0.6"
+
+[lints]
+workspace = true

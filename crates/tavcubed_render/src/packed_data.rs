@@ -1,5 +1,5 @@
-use crate::realm::block::data::{BlockFace, VoxelTexture};
 use bevy::math::{U8Vec2, U8Vec3};
+use tavcubed_block::{BlockFace, VoxelTexture};
 
 /// Packs some voxel data for use in a chunk meshes vertex data.
 #[inline]
