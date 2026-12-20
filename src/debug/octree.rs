@@ -55,6 +55,7 @@ fn render_octree_debug(
             continue;
         }
 
+        #[allow(clippy::needless_range_loop)]
         for depth in 0..=OCTREE_DEPTH {
             if debug.enabled & 1 << depth == 0 {
                 continue;

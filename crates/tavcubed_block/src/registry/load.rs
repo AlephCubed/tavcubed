@@ -111,8 +111,10 @@ fn load_core_blocks(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
         ..default()
     });
 
-    let mut registry = BlockRegistryInner::default();
-    registry.textures = Some(images.add(texture_array));
+    let mut registry = BlockRegistryInner {
+        textures: Some(images.add(texture_array)),
+        ..default()
+    };
 
     debug!("Created texture array");
 
