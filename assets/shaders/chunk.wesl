@@ -66,6 +66,12 @@ fn extract_texture_id(quad_data: QuadData) -> u32 {
     var<storage, read> quad_buffer: QuadBuffer;
 }
 
+struct ImmediateData {
+    chunk_offset: u32,
+}
+
+var<immediate> immediates: ImmediateData;
+
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
     @interpolate(flat)
@@ -79,13 +85,10 @@ struct VertexOutput {
 
 @vertex
 fn vertex(
-    @location(0) _attribute: u32,
     @builtin(instance_index) instance_index: u32,
-    @builtin(vertex_index) global_vertex_index: u32,
+    @builtin(vertex_index) vertex_index: u32,
 ) -> VertexOutput {
-    let chunk_offset: u32 = mesh[instance_index].tag;
-    let vertex_index: u32 = global_vertex_index - mesh[instance_index].first_vertex_index;
-    let quad_index: u32 = chunk_offset + (vertex_index / 6);
+    let quad_index: u32 = immediates.chunk_offset + instance_index;
 
     @if(BINDLESS) {
         let slot = mesh[instance_index].material_and_lightmap_bind_group_slot & 0xffffu;

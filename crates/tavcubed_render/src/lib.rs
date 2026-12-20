@@ -2,6 +2,7 @@ mod buffer;
 pub mod material;
 pub mod mesh;
 mod packed_data;
+mod phase;
 
 use bevy_auto_plugin::prelude::*;
 

@@ -1,10 +1,7 @@
 use crate::TavCubedRenderPlugin;
 use crate::packed_data::PackedVoxelData;
 use bevy::asset::RenderAssetUsages;
-use bevy::ecs::lifecycle::HookContext;
-use bevy::ecs::world::DeferredWorld;
 use bevy::extract::Extract;
-use bevy::mesh::MeshTag;
 use bevy::prelude::*;
 use bevy::render::RenderApp;
 use bevy::render::render_asset::RenderAssets;
@@ -58,7 +55,7 @@ impl QuadArena {
     pub fn upload(
         &mut self,
         quad_data: Vec<PackedVoxelData>,
-    ) -> Result<QuadAllocation, QuadArenaError> {
+    ) -> Result<offset_allocator::Allocation, QuadArenaError> {
         let allocation = self
             .allocator
             .allocate(quad_data.len() as u32)
@@ -69,11 +66,11 @@ impl QuadArena {
             quad_data,
         });
 
-        Ok(QuadAllocation(allocation))
+        Ok(allocation)
     }
 
-    pub fn free(&mut self, allocation: &QuadAllocation) {
-        self.retiring.push_back((2, allocation.0))
+    pub fn free(&mut self, allocation: offset_allocator::Allocation) {
+        self.retiring.push_back((2, allocation))
     }
 
     fn update_retire_queue(&mut self) {
@@ -123,26 +120,6 @@ struct Upload {
 impl Upload {
     pub fn byte_offset(&self) -> u32 {
         self.offset * size_of::<PackedVoxelData>() as u32
-    }
-}
-
-#[derive(Component, Copy, Clone)]
-#[component(immutable, on_discard)]
-pub struct QuadAllocation(offset_allocator::Allocation);
-
-impl QuadAllocation {
-    pub fn tag(&self) -> MeshTag {
-        MeshTag::new(self.0.offset)
-    }
-
-    pub fn bundle(self) -> impl Bundle {
-        (self, self.tag())
-    }
-
-    fn on_discard(mut world: DeferredWorld, ctx: HookContext) {
-        let allocation = *world.get::<QuadAllocation>(ctx.entity).unwrap();
-        let mut arena = world.resource_mut::<QuadArena>();
-        arena.free(&allocation);
     }
 }
 

@@ -3,6 +3,7 @@ mod debug;
 use bevy::camera_controller::free_camera::FreeCameraPlugin;
 use bevy::pbr::wireframe::WireframePlugin;
 use bevy::prelude::*;
+use bevy::render::settings::WgpuLimits;
 use bevy::window::PresentMode;
 use clap::Parser;
 
@@ -36,10 +37,15 @@ pub fn app() -> App {
             .set(bevy::render::RenderPlugin {
                 render_creation: bevy::render::settings::RenderCreation::Automatic(Box::new(
                     bevy::render::settings::WgpuSettings {
+                        features: bevy::render::settings::WgpuFeatures::IMMEDIATES,
                         disabled_features: if args.bindless {
                             None
                         } else {
                             Some(bevy::render::settings::WgpuFeatures::TEXTURE_BINDING_ARRAY)
+                        },
+                        limits: WgpuLimits {
+                            max_immediate_size: 4,
+                            ..default()
                         },
                         ..default()
                     },

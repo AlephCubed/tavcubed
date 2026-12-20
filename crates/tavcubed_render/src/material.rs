@@ -1,6 +1,5 @@
 use crate::TavCubedRenderPlugin;
 use crate::buffer::QuadArena;
-use crate::mesh::ChunkMesh;
 use bevy::mesh::MeshVertexBufferLayoutRef;
 use bevy::pbr::{MaterialPipeline, MaterialPipelineKey};
 use bevy::prelude::*;
@@ -49,14 +48,10 @@ impl Material for ChunkMaterial {
     fn specialize(
         _pipeline: &MaterialPipeline,
         descriptor: &mut RenderPipelineDescriptor,
-        layout: &MeshVertexBufferLayoutRef,
+        _layout: &MeshVertexBufferLayoutRef,
         _key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
-        let vertex_layout = layout
-            .0
-            .get_layout(&[ChunkMesh::ATTRIBUTE_PACKED_DATA.at_shader_location(0)])?;
-
-        descriptor.vertex.buffers = vec![vertex_layout];
+        descriptor.vertex.buffers = vec![];
         Ok(())
     }
 }

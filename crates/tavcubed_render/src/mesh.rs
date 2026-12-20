@@ -1,33 +1,22 @@
 //! Mesh generation for chunks.
 
 use crate::TavCubedRenderPlugin;
-use crate::buffer::{QuadAllocation, QuadArena};
+use crate::buffer::QuadArena;
 use crate::material::ChunkMaterialHandle;
 use crate::packed_data::{PackedVoxelData, VoxelData, pack};
-use bevy::asset::RenderAssetUsages;
-use bevy::camera::primitives::Aabb;
+use crate::phase::ChunkMesh;
 use bevy::ecs::bundle::InsertMode;
 use bevy::ecs::system::entity_command::insert;
 use bevy::math::U8Vec2;
-use bevy::mesh::{MeshVertexAttribute, PrimitiveTopology, VertexFormat};
 use bevy::prelude::*;
 use bevy::tasks::AsyncComputeTaskPool;
 use bevy_auto_plugin::prelude::{auto_resource, auto_system};
 use crossbeam_channel::{Receiver, Sender};
 use tavcubed_block::{BlockFace, BlockRegistry, BlockRegistryInner};
-use tavcubed_chunk::{Chunk, ChunkPos, DIAMETER, OCTREE_DEPTH, VoxelGroupRef};
+use tavcubed_chunk::{Chunk, ChunkPos, OCTREE_DEPTH, VoxelGroupRef};
 
 pub const INDICES_PER_FACE: usize = 6;
 pub const VERTICES_PER_FACE: usize = 4;
-
-#[derive(Component, Default, Debug)]
-#[require(ChunkLOD, ChunkPos, Aabb::from_min_max(Vec3::ZERO, Vec3::splat(DIAMETER as f32)))]
-pub struct ChunkMesh(pub Handle<Mesh>);
-
-impl ChunkMesh {
-    pub const ATTRIBUTE_PACKED_DATA: MeshVertexAttribute =
-        MeshVertexAttribute::new("packed_data", 806567756968, VertexFormat::Uint32);
-}
 
 /// Stores the current level-of-detail that a [`Chunk`] should be meshed at.
 ///
@@ -86,7 +75,6 @@ impl Default for ChunkMeshChannel {
 /// A message to send down the [`ChunkMeshChannel`].
 struct ChunkMeshFinished {
     chunk: Entity,
-    mesh: Mesh,
     quad_data: Vec<PackedVoxelData>,
 }
 
@@ -109,11 +97,10 @@ fn mesh_changed_chunks(
         let registry = registry.clone();
 
         pool.spawn(async move {
-            let (mesh, quad_data) = mesh_chunk(chunk, lod, &registry);
+            let quad_data = mesh_chunk(chunk, lod, &registry);
 
             _ = sender.send(ChunkMeshFinished {
                 chunk: entity,
-                mesh,
                 quad_data,
             });
         })
@@ -126,7 +113,7 @@ pub fn mesh_chunk(
     chunk: Chunk,
     lod: ChunkLOD,
     registry: &BlockRegistryInner,
-) -> (Mesh, Vec<PackedVoxelData>) {
+) -> Vec<PackedVoxelData> {
     let face_estimate = chunk.len() * 3; // Estimate half faces.
 
     let mut packed: Vec<PackedVoxelData> = Vec::with_capacity(face_estimate);
@@ -167,16 +154,7 @@ pub fn mesh_chunk(
         }
     }
 
-    let mesh = Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::RENDER_WORLD,
-    )
-    .with_inserted_attribute(
-        ChunkMesh::ATTRIBUTE_PACKED_DATA,
-        vec![0u32; packed.len() * 6],
-    );
-
-    (mesh, packed)
+    packed
 }
 
 /// Applies finished meshes to changed chunks.
@@ -185,16 +163,13 @@ fn mesh_finished(
     mut commands: Commands,
     channel: Res<ChunkMeshChannel>,
     material: Res<ChunkMaterialHandle>,
-    mut meshes: ResMut<Assets<Mesh>>,
     mut arena: ResMut<QuadArena>,
     mut chunk_meshes: Query<&ChunkPos>,
 ) {
     for msg in channel.receiver.try_iter() {
         if msg.quad_data.is_empty() {
             trace!("Skipping empty chunk with ID {}", msg.chunk);
-            commands
-                .entity(msg.chunk)
-                .remove::<(Mesh3d, QuadAllocation)>();
+            commands.entity(msg.chunk).remove::<ChunkMesh>();
             continue;
         }
 
@@ -203,6 +178,7 @@ fn mesh_finished(
             continue;
         };
 
+        let quad_count = msg.quad_data.len();
         let allocation = match arena.upload(msg.quad_data) {
             Ok(alloc) => alloc,
             Err(e) => {
@@ -213,13 +189,14 @@ fn mesh_finished(
 
         trace!("Finished meshing chunk at {} with ID {}", pos.0, msg.chunk);
 
-        let handle = meshes.add(msg.mesh);
         commands.entity(msg.chunk).queue_handled(
             insert(
                 (
-                    Mesh3d(handle),
+                    ChunkMesh {
+                        allocation,
+                        quad_count: quad_count as u32,
+                    },
                     MeshMaterial3d(material.0.clone()),
-                    allocation.bundle(),
                 ),
                 InsertMode::Replace,
             ),
