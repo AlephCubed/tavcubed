@@ -1,0 +1,13 @@
+[package]
+name = "tavcubed_octree"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tavcubed_block = { workspace = true }
+
+bitflags = "2.13"
+glam = "0.34"
+
+[lints]
+workspace = true
