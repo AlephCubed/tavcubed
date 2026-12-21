@@ -1,6 +1,7 @@
 use bitflags::bitflags;
 use glam::U8Vec3;
 use smallvec::{SmallVec, smallvec};
+use std::collections::HashMap;
 use std::ops::{Index, IndexMut, Range};
 use tavcubed_block::VoxelId;
 
@@ -48,6 +49,106 @@ impl Octree {
         }
 
         unreachable!()
+    }
+
+    pub fn set_block(&mut self, position: U8Vec3, voxel_id: Option<VoxelId>) -> Option<VoxelId> {
+        if self.nodes.is_empty() {
+            match voxel_id {
+                Some(_) => self.nodes.push(OctreeNode::default()),
+                None => return None,
+            }
+        }
+
+        self.set_block_helper(position, voxel_id, 0, 0)
+    }
+
+    fn set_block_helper(
+        &mut self,
+        position: U8Vec3,
+        voxel_id: Option<VoxelId>,
+        depth: u8,
+        current: u16,
+    ) -> Option<VoxelId> {
+        if depth == MAX_DEPTH {
+            // Reached single voxel.
+            return std::mem::replace(&mut self[current].voxel_id, voxel_id);
+        }
+
+        if self[current].is_uniform() && self[current].voxel_id == voxel_id {
+            // Block already set.
+            return voxel_id;
+        }
+
+        let octant = OctreeNode::get_child_octant(position, depth);
+
+        let child_index = self[current]
+            .get_child_index(position, depth)
+            .unwrap_or_else(|| self.create_child(current, octant));
+
+        let existing_block = self.set_block_helper(position, voxel_id, depth + 1, child_index);
+
+        if self[current].voxel_id.is_none() {
+            self[current].voxel_id = self[child_index].voxel_id;
+            self[current].flags.insert(OctreeNodeFlags::MINORITY);
+        } else {
+            self.update_node(current);
+        }
+
+        existing_block
+    }
+
+    fn create_child(&mut self, parent_index: u16, child_octant: u8) -> u16 {
+        let children = self.children(parent_index).to_vec();
+        let new_children_index = self.nodes.len() as u16;
+        let parent = &mut self.nodes[parent_index as usize];
+
+        debug_assert!((parent.child_mask & (1 << child_octant)) == 0);
+        parent.child_mask |= 1 << child_octant;
+        parent.children_index = new_children_index;
+
+        let relative_index = parent.get_relative_child_index(child_octant).unwrap() as usize;
+
+        self.nodes.reserve(children.len() + 1);
+        self.nodes.extend_from_slice(&children[..relative_index]);
+        let new_node_index = self.nodes.len() as u16;
+        self.nodes.push(OctreeNode::default());
+        self.nodes.extend_from_slice(&children[relative_index..]);
+
+        new_node_index
+    }
+
+    fn update_node(&mut self, node_index: u16) {
+        if self[node_index].is_uniform() {
+            return;
+        }
+
+        let mut counts = HashMap::with_capacity(8);
+
+        for child in self.children(node_index) {
+            debug_assert!(child.voxel_id != None);
+
+            let count = counts.entry(child.voxel_id).or_insert(0);
+            *count += 1;
+        }
+
+        let (voxel_id, count) = counts
+            .iter()
+            .reduce(|a, b| match b.1 > a.1 {
+                true => b,
+                false => a,
+            })
+            .unwrap();
+
+        println!("Updating parent.");
+
+        let node = &mut self[node_index];
+        node.voxel_id = *voxel_id;
+        node.flags.set(OctreeNodeFlags::MINORITY, *count < 4);
+
+        if *count == 8 {
+            node.child_mask = 0;
+            node.children_index = 0;
+        }
     }
 
     fn children(&self, node_index: u16) -> &[OctreeNode] {
@@ -202,5 +303,47 @@ mod tests {
                 Some(VoxelId::default())
             );
         }
+    }
+
+    #[test]
+    fn set_block_single() {
+        for (x, y, z) in iproduct!(0..32, 0..32, 0..32) {
+            let set_pos = U8Vec3::new(x, y, z);
+            let mut octree = Octree::default();
+            assert_eq!(octree.set_block(set_pos, Some(VoxelId::default())), None);
+
+            assert_eq!(octree.nodes.len(), MAX_DEPTH as usize + 1);
+            assert_eq!(octree.get_block(set_pos), Some(VoxelId::default()));
+
+            for (x, y, z) in iproduct!(0..32, 0..32, 0..32) {
+                let get_pos = U8Vec3::new(x, y, z);
+
+                if set_pos == get_pos {
+                    continue;
+                }
+
+                assert_eq!(octree.get_block(get_pos), None);
+            }
+        }
+    }
+
+    #[test]
+    fn merge_blocks() {
+        let mut octree = Octree::default();
+
+        for (x, y, z) in iproduct!(0..2, 0..2, 0..2) {
+            octree.set_block(U8Vec3::new(x, y, z), Some(VoxelId::default()));
+            assert_eq!(
+                octree.get_block(U8Vec3::new(x, y, z)),
+                Some(VoxelId::default())
+            );
+            println!();
+        }
+
+        for (i, node) in octree.nodes.iter().enumerate() {
+            println!("{i:<2} {:?}", node);
+        }
+
+        assert_eq!(octree.nodes.len(), MAX_DEPTH as usize);
     }
 }
