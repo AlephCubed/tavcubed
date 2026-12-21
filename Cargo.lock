@@ -6025,6 +6025,7 @@ version = "0.1.0"
 dependencies = [
  "bitflags 2.13.2",
  "glam 0.34.3",
+ "itertools 0.16.0",
  "smallvec",
  "tavcubed_block",
 ]

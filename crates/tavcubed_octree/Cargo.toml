@@ -10,5 +10,8 @@ bitflags = "2.13"
 glam = "0.34"
 smallvec = { version = "1.16", features = ["union"] }
 
+[dev-dependencies]
+itertools = "0.16"
+
 [lints]
 workspace = true

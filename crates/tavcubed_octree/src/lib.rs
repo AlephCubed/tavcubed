@@ -31,6 +31,29 @@ impl Octree {
     pub fn root(&'_ self) -> &'_ OctreeNode {
         self.nodes.first().unwrap()
     }
+
+    #[must_use]
+    pub fn get_block(&self, position: U8Vec3) -> Option<VoxelId> {
+        let mut current = self.root();
+
+        for depth in 0..=MAX_DEPTH {
+            if current.is_uniform() {
+                return current.voxel_id;
+            }
+
+            match current.get_child_index(position, depth) {
+                Some(index) => current = &self.nodes[index as usize],
+                None => return None,
+            }
+        }
+
+        unreachable!()
+    }
+
+    fn children(&self, node_index: u16) -> &[OctreeNode] {
+        let indices = self.nodes[node_index as usize].get_children_indices();
+        &self.nodes[indices.start as usize..indices.end as usize]
+    }
 }
 
 impl Index<u16> for Octree {
@@ -102,6 +125,11 @@ impl OctreeNode {
                 .count_ones() as u8,
         )
     }
+
+    fn get_children_indices(&self) -> Range<u16> {
+        self.children_index..(self.children_index + self.child_count() as u16)
+    }
+
     #[must_use]
     fn get_child_index(&self, position: U8Vec3, depth: u8) -> Option<u16> {
         let octant = Self::get_child_octant(position, depth);
@@ -123,6 +151,7 @@ bitflags! {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use itertools::iproduct;
 
     fn assert_octants_at_boundary(depth: u8, lo: u8, hi: u8) {
         let cases = [
@@ -152,5 +181,26 @@ mod tests {
         assert_octants_at_boundary(2, 3, 4);
         assert_octants_at_boundary(3, 1, 2);
         assert_octants_at_boundary(4, 0, 1);
+    }
+
+    #[test]
+    fn get_block_empty() {
+        let octree = Octree::default();
+
+        for (x, y, z) in iproduct!(0..32, 0..32, 0..32) {
+            assert_eq!(octree.get_block(U8Vec3::new(x, y, z)), None);
+        }
+    }
+
+    #[test]
+    fn get_block_full() {
+        let octree = Octree::filled(Some(VoxelId::default()));
+
+        for (x, y, z) in iproduct!(0..32, 0..32, 0..32) {
+            assert_eq!(
+                octree.get_block(U8Vec3::new(x, y, z)),
+                Some(VoxelId::default())
+            );
+        }
     }
 }
