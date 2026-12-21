@@ -8,6 +8,7 @@ resolver = "2"
 members = [
   "crates/tavcubed_block",
   "crates/tavcubed_chunk",
+  "crates/tavcubed_octree",
   "crates/tavcubed_realm",
   "crates/tavcubed_render",
 ]
@@ -15,6 +16,7 @@ members = [
 [workspace.dependencies]
 tavcubed_block = { path = "crates/tavcubed_block" }
 tavcubed_chunk = { path = "crates/tavcubed_chunk" }
+tavcubed_octree = { path = "crates/tavcubed_octree" }
 tavcubed_realm = { path = "crates/tavcubed_realm" }
 tavcubed_render = { path = "crates/tavcubed_render" }
 bevy = { version = "0.20", default-features = false, features = [

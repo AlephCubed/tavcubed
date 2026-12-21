@@ -6014,6 +6014,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tavcubed_octree"
+version = "0.1.0"
+dependencies = [
+ "bitflags 2.13.2",
+ "bytemuck",
+ "range-alloc",
+ "tavcubed_block",
+]
+
+[[package]]
 name = "tavcubed_realm"
 version = "0.1.0"
 dependencies = [

@@ -63,7 +63,7 @@ impl Octree {
     }
 
     /// The width of nodes in each depth (`2^n`).
-    #[expect(unused)]
+    #[allow(unused)]
     const DEPTH_DIAMETER: [usize; 5] = [1, 2, 4, 8, 16];
     /// The number of nodes in each depth (`8^n`).
     const DEPTH_SIZE: [usize; 5] = [1, 8, 64, 512, 4096];
