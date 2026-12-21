@@ -6,7 +6,6 @@ pub use octree::*;
 pub use reference::*;
 pub use voxel_grid::*;
 
-use bevy::camera::primitives::Aabb;
 use bevy::ecs::lifecycle::HookContext;
 use bevy::ecs::world::DeferredWorld;
 use bevy::math::U8Vec3;
@@ -32,7 +31,7 @@ fn on_add_chunk_pos(mut world: DeferredWorld, ctx: HookContext) {
 
 /// A 32^3 piece of the realm's voxels.
 #[derive(Component, Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[require(ChunkPos, Aabb::from_min_max(Vec3::ZERO, Vec3::splat(DIAMETER as f32)))]
+#[require(ChunkPos)]
 pub struct Chunk {
     octree: Octree,
     voxel_grid: VoxelGrid,

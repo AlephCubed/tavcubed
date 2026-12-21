@@ -22,10 +22,10 @@ pub const VERTICES_PER_FACE: usize = 4;
 
 #[derive(Component, Default, Debug)]
 #[require(ChunkLOD, ChunkPos, Aabb::from_min_max(Vec3::ZERO, Vec3::splat(DIAMETER as f32)))]
-pub struct ChunkMesh(pub Handle<Mesh>);
+pub struct ChunkMesh;
 
 impl ChunkMesh {
-    pub const ATTRIBUTE_PACKED_DATA: MeshVertexAttribute =
+    pub const DUMMY_VERTEX_ATTRIBUTE: MeshVertexAttribute =
         MeshVertexAttribute::new("packed_data", 806567756968, VertexFormat::Uint32);
 }
 
@@ -172,7 +172,7 @@ pub fn mesh_chunk(
         RenderAssetUsages::RENDER_WORLD,
     )
     .with_inserted_attribute(
-        ChunkMesh::ATTRIBUTE_PACKED_DATA,
+        ChunkMesh::DUMMY_VERTEX_ATTRIBUTE,
         vec![0u32; packed.len() * 6],
     );
 
@@ -217,6 +217,7 @@ fn mesh_finished(
         commands.entity(msg.chunk).queue_handled(
             insert(
                 (
+                    ChunkMesh,
                     Mesh3d(handle),
                     MeshMaterial3d(material.0.clone()),
                     allocation.bundle(),

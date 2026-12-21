@@ -54,7 +54,7 @@ impl Material for ChunkMaterial {
     ) -> Result<(), SpecializedMeshPipelineError> {
         let vertex_layout = layout
             .0
-            .get_layout(&[ChunkMesh::ATTRIBUTE_PACKED_DATA.at_shader_location(0)])?;
+            .get_layout(&[ChunkMesh::DUMMY_VERTEX_ATTRIBUTE.at_shader_location(0)])?;
 
         descriptor.vertex.buffers = vec![vertex_layout];
         Ok(())
