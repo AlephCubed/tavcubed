@@ -24,6 +24,10 @@ bevy = { version = "0.20", default-features = false, features = [
   "debug",
 ] }
 bevy_auto_plugin = "0.12"
+namespaced_id = { git = "https://github.com/AlephCubed/namespaced_id", features = [
+  "serde",
+  "bevy_reflect",
+] }
 
 
 [dependencies]

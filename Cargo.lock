@@ -2794,6 +2794,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
 
 [[package]]
+name = "derive-where"
+version = "1.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e2b94854e8576378ccda7c8de8a66ed8b4e8acbd2c50ec3418ea6c8aaf4b567"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "derive_more"
 version = "2.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4280,6 +4291,17 @@ dependencies = [
  "rustc-hash 1.1.0",
  "serde",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "namespaced_id"
+version = "0.1.0"
+source = "git+https://github.com/AlephCubed/namespaced_id#17c89d49a4a8f3bac2808f4eb52efe4ab103a8e5"
+dependencies = [
+ "bevy_reflect",
+ "derive-where",
+ "serde",
+ "smol_str",
 ]
 
 [[package]]
@@ -5976,6 +5998,7 @@ dependencies = [
  "bevy",
  "bevy_auto_plugin",
  "image",
+ "namespaced_id",
  "serde",
  "toml",
 ]

@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 bevy = { workspace = true }
 bevy_auto_plugin = { workspace = true }
+namespaced_id = { workspace = true }
 
 image = "0.25"
 serde = "1.0"

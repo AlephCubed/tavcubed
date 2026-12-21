@@ -86,13 +86,13 @@ fn generate_perlin_chunk(
                     for y in 0..(height - 1) {
                         voxel_grid.set_pos(
                             u8vec3(x, y, z),
-                            Voxel::new(registry.voxel_id(&"core:stone".try_into().unwrap())).into(),
+                            Voxel::new(registry.voxel_id(&"core:stone".parse().unwrap())).into(),
                         );
                     }
 
                     voxel_grid.set_pos(
                         u8vec3(x, height - 1, z),
-                        Voxel::new(registry.voxel_id(&"core:grass".try_into().unwrap())).into(),
+                        Voxel::new(registry.voxel_id(&"core:grass".parse().unwrap())).into(),
                     );
                 }
             }
