@@ -1,5 +1,6 @@
 use bitflags::bitflags;
 use bytemuck::{Pod, Zeroable};
+use glam::{BVec3, U8Vec3};
 use range_alloc::{RangeAllocationError, RangeAllocator};
 use std::ops::Range;
 use std::ptr::null;
@@ -33,6 +34,40 @@ impl Octree {
         }
 
         page
+    }
+
+    #[rustfmt::skip]
+    #[inline(always)]
+    pub fn child_index(center: U8Vec3, position: U8Vec3) -> u8 {
+        match center.cmpge(position) {
+            BVec3 { x: false, y: false, z: false } => 0,
+            BVec3 { x: false, y: false, z: true } => 1,
+            BVec3 { x: false, y: true, z: false } => 2,
+            BVec3 { x: false, y: true, z: true } => 3,
+            BVec3 { x: true, y: false, z: false } => 4,
+            BVec3 { x: true, y: false, z: true } => 5,
+            BVec3 { x: true, y: true, z: false } => 6,
+            BVec3 { x: true, y: true, z: true } => 7,
+        }
+    }
+
+    pub fn get_block(&self, position: U8Vec3) -> Option<VoxelId> {
+        let mut current = self.root()?;
+        let mut center = U8Vec3::splat(16);
+        let mut radius = 16;
+
+        loop {
+            println!("Center: {center}");
+
+            if current.flags.contains(OctreeNodeFlags::LEAF) {
+                return unsafe { current.page().read().voxel_id(current.page_voxel_id) };
+            }
+
+            let index = Self::child_index(center, position);
+            current = unsafe { current.child(index)?.as_ref().unwrap() };
+            radius /= 2;
+            center = U8Vec3::from(center.cmpge(position)) * radius;
+        }
     }
 }
 
@@ -149,6 +184,17 @@ impl OctreeNode {
         })
     }
 
+    /// SAFETY: Octree node must be internal and stored in an [`OctreePage`].
+    unsafe fn child(&self, index: u8) -> Option<*const Self> {
+        if (self.valid_mask & (1 << index)) == 0 {
+            return None;
+        }
+
+        let relative = (self.valid_mask << (7 - index)).count_ones();
+        let children = unsafe { self.children().unwrap() };
+        Some(unsafe { &(*children)[relative as usize] })
+    }
+
     /// Gets a pointer to the [`OctreePage`] this node is contained in.
     ///
     /// SAFETY: Octree node must be stored in an [`OctreePage`].
@@ -250,5 +296,18 @@ mod tests {
         octree.new_page();
 
         assert_eq!(unsafe { *octree.root }, OctreeNode::default());
+    }
+
+    #[test]
+    fn get_block_empty_tree() {
+        let octree = Octree::default();
+
+        for x in 0..32 {
+            for y in 0..32 {
+                for z in 0..32 {
+                    assert_eq!(octree.get_block(U8Vec3::new(x, y, z)), None);
+                }
+            }
+        }
     }
 }
