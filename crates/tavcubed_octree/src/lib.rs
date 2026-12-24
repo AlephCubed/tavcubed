@@ -1,3 +1,5 @@
+mod buffer;
+
 use bitflags::bitflags;
 use glam::U8Vec3;
 use std::ops::{Index, IndexMut, Range};
