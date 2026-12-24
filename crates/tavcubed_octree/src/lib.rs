@@ -1,26 +1,35 @@
 use bitflags::bitflags;
 use glam::U8Vec3;
+use smallvec::{SmallVec, smallvec};
 use std::ops::{Index, IndexMut, Range};
 use tavcubed_block::VoxelId;
 
 const MAX_DEPTH: u8 = 5;
 
-#[derive(Default)]
+/// Ensures the small vec always takes up the same amount of space as a normal vec.
+const INLINE_CAP: usize = (2 * size_of::<usize>()) / size_of::<OctreeNode>();
+
 pub struct Octree {
-    nodes: Vec<OctreeNode>,
+    nodes: SmallVec<[OctreeNode; INLINE_CAP]>,
+}
+
+impl Default for Octree {
+    fn default() -> Self {
+        Self::filled(None)
+    }
 }
 
 impl Octree {
     #[must_use]
     pub fn filled(voxel_id: Option<VoxelId>) -> Self {
         Self {
-            nodes: vec![OctreeNode::filled(voxel_id)],
+            nodes: smallvec![OctreeNode::filled(voxel_id)],
         }
     }
 
     #[must_use]
-    pub fn root(&'_ self) -> Option<&'_ OctreeNode> {
-        self.nodes.first()
+    pub fn root(&'_ self) -> &'_ OctreeNode {
+        self.nodes.first().unwrap()
     }
 }
 

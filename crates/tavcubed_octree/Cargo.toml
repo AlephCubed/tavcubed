@@ -8,6 +8,7 @@ tavcubed_block = { workspace = true }
 
 bitflags = "2.13"
 glam = "0.34"
+smallvec = { version = "1.16", features = ["union"] }
 
 [lints]
 workspace = true
