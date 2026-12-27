@@ -407,17 +407,44 @@ mod tests {
     }
 
     #[test]
-    fn allocate_within_capacity_inline() {
+    fn allocate_free_within_capacity_inline() {
         let mut buffer = OctreeBuffer::default();
 
+        for _ in 0..2 {
+            assert_eq!(
+                buffer.allocate_within_capacity(2),
+                Err(RangeAllocationError::NoSpace {
+                    contiguous_requested: 2,
+                    fragmented_free_space: 1,
+                })
+            );
+            assert_eq!(buffer.allocate_within_capacity(1), Ok(1..2));
+            assert_eq!(
+                buffer.allocate_within_capacity(1),
+                Err(RangeAllocationError::NoSpace {
+                    contiguous_requested: 1,
+                    fragmented_free_space: 0,
+                })
+            );
+
+            assert_eq!(buffer.free_within_capacity(1..2), Ok(()));
+        }
+    }
+
+    #[test]
+    fn allocate_free_within_capacity_heap() {
+        let mut buffer = OctreeBuffer::with_capacity(4.try_into().unwrap());
+
+        assert_eq!(buffer.free_blocks(), &[1..4]);
+
         assert_eq!(
-            buffer.allocate_within_capacity(2),
+            buffer.allocate_within_capacity(4),
             Err(RangeAllocationError::NoSpace {
-                contiguous_requested: 2,
-                fragmented_free_space: 1,
+                contiguous_requested: 4,
+                fragmented_free_space: 3,
             })
         );
-        assert_eq!(buffer.allocate_within_capacity(1), Ok(1..2));
+        assert_eq!(buffer.allocate_within_capacity(3), Ok(1..4));
         assert_eq!(
             buffer.allocate_within_capacity(1),
             Err(RangeAllocationError::NoSpace {
@@ -425,5 +452,30 @@ mod tests {
                 fragmented_free_space: 0,
             })
         );
+
+        assert_eq!(buffer.free_blocks(), &[]);
+
+        buffer.free_within_capacity(1..4).unwrap();
+        assert_eq!(buffer.free_blocks(), &[1..4]);
+
+        assert_eq!(buffer.allocate_within_capacity(1), Ok(1..2));
+        assert_eq!(buffer.free_blocks(), &[2..4]);
+        assert_eq!(buffer.allocate_within_capacity(1), Ok(2..3));
+        assert_eq!(buffer.free_blocks(), &[3..4]);
+        assert_eq!(buffer.allocate_within_capacity(1), Ok(3..4));
+        assert_eq!(buffer.free_blocks(), &[]);
+    }
+
+    #[test]
+    fn allocate_free_within_capacity_heap_small_hole() {
+        let mut buffer = OctreeBuffer::with_capacity(8.try_into().unwrap());
+
+        assert_eq!(buffer.allocate_within_capacity(4), Ok(1..5));
+        assert_eq!(buffer.free_blocks(), &[5..8]);
+
+        buffer.free_within_capacity(1..2).unwrap();
+        assert_eq!(buffer.free_blocks(), &[1..2, 5..8]);
+        buffer.allocate_within_capacity(3).unwrap();
+        assert_eq!(buffer.free_blocks(), &[1..2]);
     }
 }
